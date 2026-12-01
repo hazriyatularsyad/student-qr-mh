@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { Card } from '@/lib/cards';
 import type { ImportRow } from '@/lib/csv';
 
 export type ImportResult =
@@ -101,4 +102,29 @@ export async function getQrToken(guardianId: string): Promise<string | null> {
   const { data, error } = await supabase.from('guardian_qr_tokens').select('token').eq('guardian_id', guardianId).maybeSingle();
   if (error) throw error;
   return (data?.token as string | undefined) ?? null;
+}
+
+export async function listQrCards(nisList?: string[]): Promise<Card[]> {
+  let query = supabase
+    .from('guardians')
+    .select('student_nis, students!inner(full_name, class_name, is_active), guardian_qr_tokens!inner(token)')
+    .eq('is_active', true)
+    .eq('students.is_active', true);
+  if (nisList && nisList.length > 0) query = query.in('student_nis', nisList);
+  const { data, error } = await query;
+  if (error) throw error;
+  type Row = {
+    student_nis: string;
+    students: { full_name: string; class_name: string } | { full_name: string; class_name: string }[];
+    guardian_qr_tokens: { token: string } | { token: string }[];
+  };
+  return ((data ?? []) as unknown as Row[])
+    .map((r) => {
+      const st = Array.isArray(r.students) ? r.students[0] : r.students;
+      const tk = Array.isArray(r.guardian_qr_tokens) ? r.guardian_qr_tokens[0] : r.guardian_qr_tokens;
+      if (!st || !tk?.token) return null;
+      return { nis: r.student_nis, studentName: st.full_name, className: st.class_name, token: tk.token };
+    })
+    .filter((x): x is Card => x !== null)
+    .sort((a, b) => a.className.localeCompare(b.className) || a.studentName.localeCompare(b.studentName));
 }

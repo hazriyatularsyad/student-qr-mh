@@ -5,11 +5,11 @@ import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel, TileValue } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
 import { listStudents, saveStudent, type Student } from '@/lib/admin';
-import { countByGrade, GRADES, normalizeClassName } from '@/lib/grade';
+import { countByLevel, LEVEL_META, LEVELS, normalizeClassName } from '@/lib/grade';
 import { useWide } from '@/lib/layout';
 import { colors, glass, radius, type Tone } from '@/theme';
 
-const FOLDER_TONES: Tone[] = ['gold', 'forest', 'coral', 'teal', 'plum', 'indigo'];
+const LEVEL_TONES: Tone[] = ['gold', 'forest', 'teal', 'indigo'];
 
 const EMPTY = { nis: '', full_name: '', nickname: '', class_name: '' };
 
@@ -35,14 +35,14 @@ export default function Students() {
     } catch { setMsg('Gagal menyimpan murid.'); }
   };
 
-  const counts = countByGrade(rows);
+  const counts = countByLevel(rows);
 
   const formPanel = (
     <Panel style={wide ? { width: 320 } : undefined}>
       <Field placeholder="NIS" value={form.nis} onChangeText={(v) => setForm({ ...form, nis: v })} />
       <Field placeholder="Nama lengkap" value={form.full_name} onChangeText={(v) => setForm({ ...form, full_name: v })} />
       <Field placeholder="Panggilan (dibaca suara)" value={form.nickname} onChangeText={(v) => setForm({ ...form, nickname: v })} />
-      <Field placeholder="Kelas, mis. 3-A" value={form.class_name} onChangeText={(v) => setForm({ ...form, class_name: v })} />
+      <Field placeholder="Kelas, mis. TK-A, 3-A, 7-B, 10-IPA" value={form.class_name} onChangeText={(v) => setForm({ ...form, class_name: v })} />
       <Btn icon="save-outline" label="Simpan murid" onPress={save} />
     </Panel>
   );
@@ -55,17 +55,18 @@ export default function Students() {
       </View>
       {msg && <Text style={s.msg}>{msg}</Text>}
       <BentoGrid>
-        {GRADES.map((g, i) => {
-          const tone = FOLDER_TONES[i];
+        {LEVELS.map((lvl, i) => {
+          const meta = LEVEL_META[lvl];
+          const tone = LEVEL_TONES[i];
           return (
-            <Tile key={g} tone={tone} shape="folder"
-              label={`Kelas ${g}, ${counts[g]} murid`}
-              onPress={() => router.push(`/students/kelas/${g}`)}
-              style={{ minHeight: 118, justifyContent: 'space-between' }}>
-              <IconBadge name="folder-open" size={36} />
+            <Tile key={lvl} tone={tone} shape="folder"
+              label={`${meta.label}, ${counts[lvl]} murid`}
+              onPress={() => router.push(`/students/jenjang/${lvl}`)}
+              style={{ minHeight: 130, justifyContent: 'space-between' }}>
+              <IconBadge name="folder-open" size={38} />
               <View>
-                <TileValue tone={tone} size={26}>Kelas {g}</TileValue>
-                <TileLabel tone={tone}>{counts[g]} murid</TileLabel>
+                <TileValue tone={tone} size={28}>{meta.label}</TileValue>
+                <TileLabel tone={tone}>{counts[lvl]} murid · {meta.subtitle}</TileLabel>
               </View>
             </Tile>
           );

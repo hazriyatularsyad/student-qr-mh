@@ -15,6 +15,21 @@ function saveInBrowser(dataUrl: string, filename: string) {
   a.remove();
 }
 
+function printInBrowser(html: string) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) { frame.remove(); throw new Error('print frame unavailable'); }
+  doc.open();
+  doc.write(html);
+  doc.close();
+  win.focus();
+  win.print();
+  setTimeout(() => frame.remove(), 60_000);
+}
+
 // Browser: save a PNG. Phone: a one-card PDF through the share sheet (Save to Files / send).
 export async function downloadQr(card: Card, platform: string = Platform.OS, save: (url: string, name: string) => void = saveInBrowser) {
   if (platform === 'web') {
@@ -23,4 +38,20 @@ export async function downloadQr(card: Card, platform: string = Platform.OS, sav
   }
   const { uri } = await Print.printToFileAsync({ html: await buildCardsHtml([card]) });
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+}
+
+// Bulk QR cards: print dialog ("Save as PDF") in browser, PDF share sheet on phones.
+export async function downloadCards(
+  cards: Card[],
+  platform: string = Platform.OS,
+  printHtml: (html: string) => void = printInBrowser,
+): Promise<void> {
+  if (cards.length === 0) return;
+  const html = await buildCardsHtml(cards);
+  if (platform === 'web') {
+    printHtml(html);
+    return;
+  }
+  const { uri } = await Print.printToFileAsync({ html });
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'kartu-qr-murid.pdf' });
 }

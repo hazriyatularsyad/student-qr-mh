@@ -4,22 +4,26 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
-import { listStudents, saveStudent, type Student } from '@/lib/admin';
-import { gradeOf, normalizeClassName } from '@/lib/grade';
+import { listQrCards, listStudents, saveStudent, type Student } from '@/lib/admin';
+import { classFolderOf, getClassFolder, normalizeClassName } from '@/lib/grade';
 import { useWide } from '@/lib/layout';
+import { downloadCards } from '@/lib/qrDownload';
 import { colors, glass, radius } from '@/theme';
 
 export default function GradeStudents() {
   const router = useRouter();
   const wide = useWide();
   const { grade } = useLocalSearchParams<{ grade: string }>();
-  const gradeNum = Number(grade);
-  const emptyForm = { nis: '', full_name: '', nickname: '', class_name: Number.isFinite(gradeNum) ? `${gradeNum}-` : '' };
+  const folder = getClassFolder(grade);
+  const folderId = folder?.id ?? grade;
+  const folderLabel = folder?.label ?? `Kelas ${grade}`;
+  const emptyForm = { nis: '', full_name: '', nickname: '', class_name: folder?.defaultPrefix ?? '' };
 
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Student[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [open, setOpen] = useState(false);
+  const [qrBusy, setQrBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -48,24 +52,54 @@ export default function GradeStudents() {
     }
   };
 
-  const shown = rows.filter((r) => gradeOf(r.class_name) === gradeNum);
+  const shown = rows.filter((r) => classFolderOf(r.class_name) === folderId);
+
+  const printClassQr = async () => {
+    const nisList = shown.filter((x) => x.is_active).map((x) => x.nis);
+    if (nisList.length === 0) {
+      setMsg(`Belum ada murid aktif di ${folderLabel}.`);
+      return;
+    }
+    setQrBusy(true);
+    try {
+      const cards = await listQrCards(nisList);
+      if (cards.length === 0) {
+        setMsg(`Belum ada QR tersimpan di ${folderLabel}.`);
+      } else {
+        await downloadCards(cards);
+        setMsg(`${cards.length} kartu QR ${folderLabel} berhasil dibuat.`);
+      }
+    } catch {
+      setMsg(`Gagal memuat QR untuk ${folderLabel}.`);
+    }
+    setQrBusy(false);
+  };
 
   const formPanel = (
     <Panel style={wide ? { width: 320 } : undefined}>
       <Field placeholder="NIS" value={form.nis} onChangeText={(v) => setForm({ ...form, nis: v })} />
       <Field placeholder="Nama lengkap" value={form.full_name} onChangeText={(v) => setForm({ ...form, full_name: v })} />
       <Field placeholder="Panggilan (dibaca suara)" value={form.nickname} onChangeText={(v) => setForm({ ...form, nickname: v })} />
-      <Field placeholder={`Kelas, mis. ${grade}-A`} value={form.class_name} onChangeText={(v) => setForm({ ...form, class_name: v })} />
+      <Field placeholder={folder?.placeholder ?? `Kelas, mis. ${grade}-A`} value={form.class_name} onChangeText={(v) => setForm({ ...form, class_name: v })} />
       <Btn icon="save-outline" label="Simpan murid" onPress={save} />
     </Panel>
   );
 
   return (
     <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: `Kelas ${grade}` }} />
+      <Stack.Screen options={{ title: folderLabel }} />
       <View style={s.head}>
-        <Text style={s.count}>{shown.length} murid kelas {grade}</Text>
-        {!wide && <Btn icon={open ? 'close' : 'add'} label={open ? 'Tutup form' : 'Tambah murid'} onPress={() => setOpen(!open)} />}
+        <Text style={s.count}>{shown.length} murid {folderLabel}</Text>
+        <View style={s.actions}>
+          <Btn
+            icon="qr-code-outline"
+            label={qrBusy ? 'Memuat QR…' : `Muat QR ${folderLabel}`}
+            tone={colors.line}
+            onPress={printClassQr}
+            disabled={qrBusy || shown.length === 0}
+          />
+          {!wide && <Btn icon={open ? 'close' : 'add'} label={open ? 'Tutup form' : 'Tambah murid'} onPress={() => setOpen(!open)} />}
+        </View>
       </View>
       {msg && <Text style={s.msg}>{msg}</Text>}
       <View style={[s.body, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
@@ -74,7 +108,7 @@ export default function GradeStudents() {
           <Field icon="search-outline" placeholder="Cari nama atau NIS" value={q} onChangeText={setQ} />
           <View style={s.list}>
             {shown.length === 0 ? (
-              <Text style={s.empty}>Belum ada murid di kelas {grade}.</Text>
+              <Text style={s.empty}>Belum ada murid di {folderLabel}.</Text>
             ) : shown.map((item, i) => (
               <View key={item.nis}>
                 {i > 0 && <Separator />}
@@ -98,7 +132,8 @@ export default function GradeStudents() {
 
 const s = StyleSheet.create({
   wrap: { padding: 16, gap: 12, paddingBottom: 32 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+  actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   body: { gap: 12 },
   count: { fontSize: 16, fontWeight: '700', color: colors.muted },
   msg: { color: colors.goldDeep, fontSize: 15, fontWeight: '600' },
