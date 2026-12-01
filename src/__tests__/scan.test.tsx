@@ -4,13 +4,15 @@ import { checkPickup, confirmPickup } from '@/lib/pickup';
 import Scan from '@/app/(petugas)/scan';
 
 let mockOnScan: (event: { data: string }) => void;
+let mockFacing: string | undefined;
 
 jest.mock('expo-camera', () => {
   const React = require('react');
   const { View } = require('react-native');
   return {
-    CameraView: (props: { onBarcodeScanned?: typeof mockOnScan }) => {
+    CameraView: (props: { facing?: string; onBarcodeScanned?: typeof mockOnScan }) => {
       mockOnScan = props.onBarcodeScanned as typeof mockOnScan;
+      mockFacing = props.facing;
       return React.createElement(View, { testID: 'camera' });
     },
     useCameraPermissions: () => [{ granted: true }, jest.fn()],
@@ -92,4 +94,13 @@ test('the same QR within the cooldown triggers only one check', async () => {
   await fireEvent.press(await screen.findByText('Tutup'));
   await scan('SAME');
   expect(checkPickup).toHaveBeenCalledTimes(1);
+});
+
+test('can toggle between back and front camera', async () => {
+  await render(<Scan />);
+  expect(mockFacing).toBe('back');
+  await fireEvent.press(screen.getByLabelText('Ganti ke kamera depan'));
+  expect(mockFacing).toBe('front');
+  await fireEvent.press(screen.getByLabelText('Ganti ke kamera belakang'));
+  expect(mockFacing).toBe('back');
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
 import { BentoGrid, Tile, TileLabel } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
@@ -21,6 +21,9 @@ export default function Scan() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
+  const [facing, setFacing] = useState<CameraType>('back');
+
+  const toggleFacing = () => setFacing((cur) => (cur === 'back' ? 'front' : 'back'));
 
   const close = () => { setResult(null); setToken(null); setError(null); busyRef.current = false; };
 
@@ -74,7 +77,7 @@ export default function Scan() {
           <View style={styles.cameraTile}>
             <CameraView
               style={StyleSheet.absoluteFill}
-              facing="back"
+              facing={facing}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={({ data }) => { if (data) void onCode(data); }}
             />
@@ -86,6 +89,15 @@ export default function Scan() {
                 <View style={[styles.corner, { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5 }]} />
               </View>
             </View>
+            <Pressable
+              style={styles.flipBtn}
+              onPress={toggleFacing}
+              accessibilityRole="button"
+              accessibilityLabel={facing === 'back' ? 'Ganti ke kamera depan' : 'Ganti ke kamera belakang'}
+            >
+              <Icon name="camera-reverse-outline" size={20} color="#FFFFFF" />
+              <Text style={styles.flipText}>Ganti kamera</Text>
+            </Pressable>
           </View>
           <BentoGrid>
             <Tile tone="indigo" span={2} style={styles.hintTile}>
@@ -114,6 +126,19 @@ const styles = StyleSheet.create({
   btn: { minHeight: 52, borderRadius: 14, ...primaryButton, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: colors.onBright, fontSize: 17, fontWeight: '700' },
   cameraTile: { flex: 1, minHeight: 240, borderRadius: 28, overflow: 'hidden', backgroundColor: '#1B1405' },
+  flipBtn: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    backgroundColor: 'rgba(27, 20, 5, 0.72)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  flipText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   frameWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   frame: { width: 220, height: 220 },
   corner: { position: 'absolute', width: 44, height: 44, borderColor: colors.gold, borderRadius: 6 },
