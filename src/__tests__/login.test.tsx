@@ -45,3 +45,9 @@ test('the eye button shows and hides the password', async () => {
   await fireEvent.press(screen.getByLabelText('Sembunyikan kata sandi'));
   expect(screen.getByPlaceholderText('Kata sandi').props.secureTextEntry).toBe(true);
 });
+
+test('renders the school logo on the login screen', async () => {
+  (useAuth as jest.Mock).mockReturnValue({ signIn: jest.fn(async () => null) });
+  await render(<Login />);
+  expect(screen.getByLabelText('Logo Mutiara Hati Islamic School Payakumbuh')).toBeTruthy();
+});
