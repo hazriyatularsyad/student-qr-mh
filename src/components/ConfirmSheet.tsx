@@ -29,6 +29,10 @@ export function ConfirmSheet({ result, busy, error, onConfirm, onClose }: Props)
   const s = result.student;
   const st = STATUS[result.status];
   const fg = tones[st.tone].fg;
+  const bannerText =
+    result.status === 'duplicate' && result.max_scans
+      ? `Batas scan (${result.max_scans}x) tercapai`
+      : st.text;
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -36,12 +40,17 @@ export function ConfirmSheet({ result, busy, error, onConfirm, onClose }: Props)
         <Tile tone={st.tone} span={2}>
           <View style={styles.row}>
             <Icon name={st.icon} size={26} color={fg} />
-            <Text style={[styles.banner, { color: fg }]}>{st.text}</Text>
+            <Text style={[styles.banner, { color: fg }]}>{bannerText}</Text>
           </View>
+          {result.status === 'ready' && result.max_scans !== undefined && (
+            <TileLabel tone={st.tone}>
+              Scan ke-{(result.scan_count ?? 0) + 1} dari {result.max_scans} hari ini
+            </TileLabel>
+          )}
           {result.status !== 'ready' && <Text style={[styles.body, { color: fg }]}>{result.message}</Text>}
           {result.status === 'duplicate' && result.previous_scanner_name && (
             <TileLabel tone={st.tone}>
-              Dijemput {result.previous_scanned_at ? new Date(result.previous_scanned_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}, dipindai {result.previous_scanner_name}
+              Terakhir dipindai {result.previous_scanned_at ? new Date(result.previous_scanned_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}, oleh {result.previous_scanner_name}
             </TileLabel>
           )}
           {error && <Text style={[styles.body, { color: fg, fontWeight: '800' }]}>{error}</Text>}

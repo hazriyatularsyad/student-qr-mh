@@ -104,3 +104,24 @@ test('can toggle between back and front camera', async () => {
   await fireEvent.press(screen.getByLabelText('Ganti ke kamera belakang'));
   expect(mockFacing).toBe('back');
 });
+
+test('shows daily scan progress (e.g. scan 2 of 3) and blocks once max limit is reached', async () => {
+  (checkPickup as jest.Mock).mockResolvedValueOnce({ ...ready, scan_count: 1, max_scans: 3 });
+  await render(<Scan />);
+  await scan('T2');
+  expect(await screen.findByText('Scan ke-2 dari 3 hari ini')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Tutup'));
+
+  (checkPickup as jest.Mock).mockResolvedValueOnce({
+    status: 'duplicate',
+    message: 'Murid ini sudah mencapai batas 3 kali scan hari ini.',
+    scan_count: 3,
+    max_scans: 3,
+    student,
+    previous_scanner_name: 'Petugas Satu',
+    previous_scanned_at: '2026-11-23T07:00:00Z',
+  });
+  await scan('T3');
+  expect(await screen.findByText('Batas scan (3x) tercapai')).toBeTruthy();
+  expect(screen.queryByText('Konfirmasi')).toBeNull();
+});

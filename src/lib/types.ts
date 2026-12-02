@@ -10,6 +10,8 @@ export type GuardianInfo = { full_name: string; relationship: string };
 export type CheckResult = {
   status: 'ready' | 'duplicate' | 'rejected';
   message: string;
+  scan_count?: number;
+  max_scans?: number;
   student?: StudentInfo;
   guardian?: GuardianInfo;
   previous_scanned_at?: string;
@@ -21,6 +23,8 @@ export type ConfirmResult = {
   message: string;
   log_id?: string;
   scanned_at?: string;
+  scan_count?: number;
+  max_scans?: number;
   student?: StudentInfo;
   guardian?: GuardianInfo;
   previous_scanned_at?: string;

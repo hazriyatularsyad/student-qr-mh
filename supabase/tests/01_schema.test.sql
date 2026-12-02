@@ -17,12 +17,15 @@ select throws_ok(
   '23505', null, 'one guardian per student');
 
 insert into public.pickup_logs (student_nis, guardian_id, scanner_id, status, pickup_date)
-  values ('001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'verified', '2026-11-23');
+  values
+    ('001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'verified', '2026-11-23'),
+    ('001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'verified', '2026-11-23'),
+    ('001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'verified', '2026-11-23');
 
 select throws_ok(
   $$insert into public.pickup_logs (student_nis, guardian_id, scanner_id, status, pickup_date)
     values ('001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'verified', '2026-11-23')$$,
-  '23505', null, 'second verified pickup same day is rejected by index');
+  '23505', null, 'fourth verified pickup same day is rejected by trigger');
 
 select lives_ok(
   $$insert into public.pickup_logs (scanner_id, status)

@@ -1,7 +1,7 @@
 begin;
 -- hermetic: ignore any logs already in the local database (rolled back at the end)
 delete from public.pickup_logs;
-select plan(18);
+select plan(20);
 
 -- seed
 insert into auth.users (id, instance_id, aud, role, email) values
@@ -40,21 +40,26 @@ select is((public.check_pickup('nope'))->>'status', 'rejected', 'unknown token r
 reset role;
 select is((select count(*) from public.pickup_logs where status = 'rejected' and student_nis is null and guardian_id is null)::int, 1, 'rejected attempt logged with NULLs');
 
--- 5-7: confirm then duplicate
+-- 5-9: up to 3 confirms per day, 4th is duplicate
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-select is((public.confirm_pickup('tok1'))->>'status', 'verified', 'confirm verifies');
-select is((public.confirm_pickup('tok1'))->>'status', 'duplicate', 'second confirm is duplicate');
-select is((public.check_pickup('tok1'))->>'previous_scanner_name', 'Petugas Satu', 'check after verified reports previous scanner');
+select is((public.confirm_pickup('tok1'))->>'status', 'verified', '1st confirm verifies');
+select is((public.confirm_pickup('tok1'))->>'status', 'verified', '2nd confirm verifies');
+select is((public.confirm_pickup('tok1'))->>'status', 'verified', '3rd confirm verifies');
+select is((public.confirm_pickup('tok1'))->>'status', 'duplicate', '4th confirm is duplicate');
+select is((public.check_pickup('tok1'))->>'previous_scanner_name', 'Petugas Satu', 'check after 3 verified reports previous scanner');
 
--- 8: race — someone else verifies between check and confirm
+-- 10: race — others fill the 3 daily slots between check and confirm
 select is((public.check_pickup('tok2'))->>'status', 'ready', 'student 2 ready');
 reset role;
 insert into public.pickup_logs (student_nis, guardian_id, scanner_id, status)
-  values ('002', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'verified');
+  values
+    ('002', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'verified'),
+    ('002', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'verified'),
+    ('002', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000a2', 'verified');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-select is((public.confirm_pickup('tok2'))->>'status', 'duplicate', 'late confirm after other scanner is duplicate, not an error');
+select is((public.confirm_pickup('tok2'))->>'status', 'duplicate', 'late confirm after 3 scans by other scanner is duplicate, not an error');
 
 -- 9-10: inactive guardian / inactive student
 select is((public.check_pickup('tok3'))->>'status', 'rejected', 'inactive guardian rejected');
