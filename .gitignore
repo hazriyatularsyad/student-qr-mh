@@ -12,3 +12,4 @@ test-cards/
 
 expo-env.d.ts
 # @end expo-clidist/
+.DS_Store
