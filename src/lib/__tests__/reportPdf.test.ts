@@ -18,6 +18,15 @@ const row = (over: Partial<LogRow> = {}): LogRow => ({
 beforeEach(() => jest.clearAllMocks());
 
 describe('buildReportHtml', () => {
+  test('a date range prints both ends, shows the date per row, and names the file by range', () => {
+    const meta = { date: '2026-11-23', to: '2026-11-30' };
+    const html = buildReportHtml([row()], meta);
+    expect(html).toContain('Senin, 23 November 2026 s.d. Senin, 30 November 2026');
+    expect(html).toContain('Tanggal, jam');
+    expect(reportFileName(meta)).toBe('laporan-penjemputan-2026-11-23_2026-11-30.pdf');
+    expect(reportFileName({ date: '2026-11-23', to: '2026-11-23' })).toBe('laporan-penjemputan-2026-11-23.pdf');
+  });
+
   test('has the title, the long date, the summary counts and every student', () => {
     const html = buildReportHtml(
       [row(), row({ id: '2', status: 'duplicate', student_name: 'Budi Santoso' }), row({ id: '3', status: 'rejected', student_name: null })],
@@ -42,8 +51,8 @@ describe('buildReportHtml', () => {
   });
 
   test('active filters are printed so the paper explains itself', () => {
-    const html = buildReportHtml([row()], { date: '2026-11-23', kelas: '3-A', status: 'duplicate', q: 'aksa' });
-    expect(html).toContain('Kelas 3-A');
+    const html = buildReportHtml([row()], { date: '2026-11-23', jenjang: 'SD', kelas: '3-A', status: 'duplicate', q: 'aksa' });
+    expect(html).toContain('SD, Kelas 3-A');
     expect(html).toContain('Duplikat');
     expect(html).toContain('aksa');
   });

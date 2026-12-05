@@ -4,10 +4,12 @@ import { useRouter } from 'expo-router';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel, TileValue } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
-import { listStudents, saveStudent, type Student } from '@/lib/admin';
+import { createGuardianAccounts, listStudents, saveStudent, type Student } from '@/lib/admin';
+import { confirmAction } from '@/lib/confirm';
+import { downloadPins } from '@/lib/qrDownload';
 import { countByLevel, LEVEL_META, LEVELS, normalizeClassName } from '@/lib/grade';
 import { useWide } from '@/lib/layout';
-import { colors, glass, radius, type Tone } from '@/theme';
+import { colors, glass, radius, tones, type Tone } from '@/theme';
 
 const LEVEL_TONES: Tone[] = ['gold', 'forest', 'teal', 'indigo'];
 
@@ -35,6 +37,21 @@ export default function Students() {
     } catch { setMsg('Gagal menyimpan murid.'); }
   };
 
+  // Logins for every active guardian still without one; their PIN slips print once, now.
+  const makeAccounts = () => confirmAction(
+    'Buat akun wali?',
+    'Akun NIS + PIN dibuat untuk semua wali yang belum punya. Lembar PIN langsung dicetak dan tidak bisa dilihat lagi.',
+    async () => {
+      try {
+        const r = await createGuardianAccounts();
+        if (r.created.length === 0 && r.failed.length === 0) { setMsg('Semua wali sudah punya akun.'); return; }
+        await downloadPins(r.created);
+        setMsg(`${r.created.length} akun wali dibuat.${r.failed.length ? ` Gagal: NIS ${r.failed.join(', ')}.` : ''}`);
+      } catch { setMsg('Gagal membuat akun wali.'); }
+    },
+    'Buat',
+  );
+
   const counts = countByLevel(rows);
 
   const formPanel = (
@@ -54,6 +71,7 @@ export default function Students() {
         {!wide && <Btn icon={open ? 'close' : 'add'} label={open ? 'Tutup form' : 'Tambah murid'} onPress={() => setOpen(!open)} />}
       </View>
       {msg && <Text style={s.msg}>{msg}</Text>}
+      <Btn icon="key-outline" label="Buat akun wali (NIS + PIN)" tone={tones.teal.bg} onPress={makeAccounts} />
       <BentoGrid>
         {LEVELS.map((lvl, i) => {
           const meta = LEVEL_META[lvl];

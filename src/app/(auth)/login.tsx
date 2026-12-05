@@ -66,32 +66,32 @@ export default function Login() {
           <View style={[s.form, wide && s.formWide]}>
             <View style={s.formHead}>
               <Text style={s.formTitle}>Masuk Akun</Text>
-              <Text style={s.formSub}>Gunakan akun petugas atau admin yang terdaftar.</Text>
+              <Text style={s.formSub}>Petugas dan admin masuk dengan email. Wali murid masuk dengan NIS anak dan PIN.</Text>
             </View>
 
             <View style={s.fieldGroup}>
-              <Text style={s.label}>Email</Text>
+              <Text style={s.label}>Email atau NIS</Text>
               <View style={[s.inputWrap, focused === 'email' && s.inputFocused]}>
                 <Icon name="mail-outline" size={19} color={focused === 'email' ? colors.gold : colors.muted} />
                 <TextInput
                   style={s.input}
                   autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
+                  autoComplete="username"
+                  autoCorrect={false}
                   returnKeyType="next"
                   value={email}
                   onChangeText={setEmail}
                   onFocus={() => setFocused('email')}
                   onBlur={() => setFocused((cur) => (cur === 'email' ? null : cur))}
-                  accessibilityLabel="Email"
-                  placeholder="Email"
+                  accessibilityLabel="Email atau NIS"
+                  placeholder="Email atau NIS"
                   placeholderTextColor={colors.muted}
                 />
               </View>
             </View>
 
             <View style={s.fieldGroup}>
-              <Text style={s.label}>Kata sandi</Text>
+              <Text style={s.label}>Kata sandi atau PIN</Text>
               <View style={[s.inputWrap, focused === 'password' && s.inputFocused]}>
                 <Icon name="lock-closed-outline" size={19} color={focused === 'password' ? colors.gold : colors.muted} />
                 <TextInput
@@ -104,8 +104,8 @@ export default function Login() {
                   onBlur={() => setFocused((cur) => (cur === 'password' ? null : cur))}
                   onSubmitEditing={submit}
                   returnKeyType="go"
-                  accessibilityLabel="Kata sandi"
-                  placeholder="Kata sandi"
+                  accessibilityLabel="Kata sandi atau PIN"
+                  placeholder="Kata sandi atau PIN"
                   placeholderTextColor={colors.muted}
                 />
                 <Pressable

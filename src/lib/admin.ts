@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { Card } from '@/lib/cards';
+import type { Card, PinSlip } from '@/lib/cards';
 import type { ImportRow } from '@/lib/csv';
 
 export type ImportResult =
@@ -10,7 +10,7 @@ export type Student = {
   nis: string; full_name: string; nickname: string | null; class_name: string;
   photo_url: string | null; is_active: boolean;
 };
-export type Guardian = { id: string; student_nis: string; full_name: string; relationship: string; phone_number: string; is_active: boolean };
+export type Guardian = { id: string; student_nis: string; full_name: string; relationship: string; phone_number: string; is_active: boolean; user_id: string | null };
 export type StaffRow = { id: string; full_name: string; role: 'petugas' | 'admin'; is_active: boolean };
 
 export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
@@ -57,7 +57,7 @@ export async function deleteStudent(nis: string): Promise<void> {
 
 export async function getGuardian(nis: string): Promise<Guardian | null> {
   const { data, error } = await supabase.from('guardians')
-    .select('id, student_nis, full_name, relationship, phone_number, is_active').eq('student_nis', nis).maybeSingle();
+    .select('id, student_nis, full_name, relationship, phone_number, is_active, user_id').eq('student_nis', nis).maybeSingle();
   if (error) throw error;
   return data as Guardian | null;
 }
@@ -127,4 +127,26 @@ export async function listQrCards(nisList?: string[]): Promise<Card[]> {
     })
     .filter((x): x is Card => x !== null)
     .sort((a, b) => a.className.localeCompare(b.className) || a.studentName.localeCompare(b.studentName));
+}
+
+// Creates guardian logins (NIS + random PIN) for active guardians without one; all, or only the given NIS.
+// The PINs come back only here, once.
+export async function createGuardianAccounts(nis?: string[]): Promise<{ created: PinSlip[]; failed: string[] }> {
+  const { data, error } = await supabase.functions.invoke('guardian-accounts', { body: { action: 'create', nis } });
+  if (error) throw error;
+  return data as { created: PinSlip[]; failed: string[] };
+}
+
+export async function resetGuardianPin(nis: string): Promise<PinSlip> {
+  const { data, error } = await supabase.functions.invoke('guardian-accounts', { body: { action: 'reset_pin', nis } });
+  if (error) throw error;
+  return data as PinSlip;
+}
+
+// Distinct class names of active students, for the report filter.
+export async function listClasses(): Promise<string[]> {
+  const { data, error } = await supabase.from('students').select('class_name').eq('is_active', true);
+  if (error) throw error;
+  return [...new Set((data ?? []).map((r) => r.class_name as string))]
+    .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import StudentDetail from '@/app/(admin)/students/[nis]';
-import { deleteStudent, getGuardian, getQrToken, listStudents, saveStudent } from '@/lib/admin';
+import { createGuardianAccounts, deleteStudent, getGuardian, getQrToken, listStudents, resetGuardianPin, saveStudent } from '@/lib/admin';
 import { confirmAction } from '@/lib/confirm';
 import { downloadQr } from '@/lib/qrDownload';
 
@@ -63,4 +63,24 @@ test('deletes student after confirmation', async () => {
   await fireEvent.press(await screen.findByText('Hapus murid'));
   await waitFor(() => expect(deleteStudent).toHaveBeenCalledWith('00101'));
   expect(mockReplace).toHaveBeenCalledWith('/students');
+});
+
+test('creates the guardian login and shows the PIN once', async () => {
+  (getQrToken as jest.Mock).mockResolvedValue(null);
+  (createGuardianAccounts as jest.Mock).mockResolvedValue({ created: [{ nis: '00101', student_name: 'Aksa Pratama', class_name: '3-A', pin: '482913' }], failed: [] });
+  await render(<StudentDetail />);
+  await fireEvent.press(await screen.findByText('Buat akun wali'));
+  await waitFor(() => expect(createGuardianAccounts).toHaveBeenCalledWith(['00101']));
+  expect(await screen.findByText(/PIN 482913/)).toBeTruthy();
+});
+
+test('resetting an existing guardian PIN asks first', async () => {
+  (getQrToken as jest.Mock).mockResolvedValue(null);
+  (getGuardian as jest.Mock).mockResolvedValue({ ...guardian, user_id: 'u1' });
+  (resetGuardianPin as jest.Mock).mockResolvedValue({ nis: '00101', student_name: 'Aksa Pratama', class_name: '3-A', pin: '111222' });
+  (confirmAction as jest.Mock).mockImplementation((_t, _m, yes: () => void) => yes());
+  await render(<StudentDetail />);
+  await fireEvent.press(await screen.findByText('Reset PIN wali'));
+  expect(confirmAction).toHaveBeenCalled();
+  expect(await screen.findByText(/PIN 111222/)).toBeTruthy();
 });

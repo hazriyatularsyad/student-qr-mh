@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { toLoginEmail } from '@/lib/wali';
 
-export type Role = 'petugas' | 'admin' | null;
+export type Role = 'petugas' | 'admin' | 'wali' | null;
 type AuthValue = {
   session: Session | null;
   role: Role;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<string | null>;
+  signIn: (id: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -26,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // and a failed duplicate would sign out a perfectly good session.
   const inflight = useRef(new Map<string, Promise<Role>>());
 
-  // Looks up the staff role for a session; signs out accounts that are not active staff.
+  // Looks up the role for a session; signs out accounts that are neither active staff nor a guardian.
   const resolve = useCallback((s: Session | null): Promise<Role> => {
     const key = s?.access_token;
     const pending = key ? inflight.current.get(key) : undefined;
@@ -35,9 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const run = (async (): Promise<Role> => {
       setSession(s);
       if (!s) { setRole(null); setLoading(false); return null; }
-      const { data } = await supabase.rpc('current_staff_role');
-      if (data !== 'petugas' && data !== 'admin') {
-        await supabase.auth.signOut(); // deactivated or unknown staff
+      const { data } = await supabase.rpc('current_app_role');
+      if (data !== 'petugas' && data !== 'admin' && data !== 'wali') {
+        await supabase.auth.signOut(); // deactivated staff, unknown account, or student no longer active
         setSession(null); setRole(null); setLoading(false);
         return null;
       }
@@ -58,11 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [resolve]);
 
   // Resolves only once the role is known, so the caller can navigate straight away.
-  const signIn = async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error || !data.session) return 'Email atau kata sandi salah.';
+  // `id` is a staff email or a guardian's NIS.
+  const signIn = async (id: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(id), password });
+    if (error || !data.session) return 'Email/NIS atau kata sandi/PIN salah.';
     const r = await resolve(data.session);
-    return r ? null : 'Akun ini belum terdaftar sebagai petugas atau admin.';
+    return r ? null : 'Akun ini tidak aktif. Hubungi admin sekolah.';
   };
   const signOut = async () => { await supabase.auth.signOut(); };
 

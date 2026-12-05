@@ -8,8 +8,9 @@ const tone = { verified: colors.ok, duplicate: colors.warn, rejected: colors.dan
 const icon = { verified: 'checkmark-circle', duplicate: 'warning', rejected: 'close-circle' } as const;
 const label = { verified: 'Terverifikasi', duplicate: 'Duplikat', rejected: 'Ditolak' } as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const day = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
 
-function Row({ r }: { r: LogRow }) {
+function Row({ r, showDate }: { r: LogRow; showDate?: boolean }) {
   return (
     <View style={s.row}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -23,7 +24,7 @@ function Row({ r }: { r: LogRow }) {
           <Icon name={icon[r.status]} size={16} color={tone[r.status]} />
           <Text style={[s.status, { color: tone[r.status] }]}>{label[r.status]}</Text>
         </View>
-        <Text style={s.meta}>{time(r.scanned_at)}</Text>
+        <Text style={s.meta}>{showDate ? `${day(r.scanned_at)}, ` : ''}{time(r.scanned_at)}</Text>
         <Text style={s.meta}>{r.scanner_name}</Text>
       </View>
     </View>
@@ -37,15 +38,15 @@ const Empty = () => (
   </View>
 );
 
-// inline: render every row in place so a parent ScrollView owns the scrolling.
-export function LogList({ rows, inline }: { rows: LogRow[]; inline?: boolean }) {
+// inline: render every row in place so a parent ScrollView owns the scrolling. showDate: for multi-day lists.
+export function LogList({ rows, inline, showDate }: { rows: LogRow[]; inline?: boolean; showDate?: boolean }) {
   if (inline) {
     return (
       <View style={s.list}>
         {rows.length === 0 ? <Empty /> : rows.map((r, i) => (
           <View key={r.id}>
             {i > 0 && <Separator />}
-            <Row r={r} />
+            <Row r={r} showDate={showDate} />
           </View>
         ))}
       </View>

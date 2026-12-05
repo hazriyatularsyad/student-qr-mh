@@ -3,7 +3,8 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { LogRow } from '@/lib/types';
 
-export type ReportMeta = { date?: string; kelas?: string; status?: string; q?: string };
+// `date` alone is one day; with a different `to` it is a range.
+export type ReportMeta = { date?: string; to?: string; jenjang?: string; kelas?: string; status?: string; q?: string };
 
 const TZ = 'Asia/Jakarta';
 const STATUS = { verified: 'Terverifikasi', duplicate: 'Duplikat', rejected: 'Ditolak' } as const;
@@ -18,16 +19,24 @@ const shortDate = (iso: string) =>
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 
-export const reportFileName = (m: ReportMeta) => `laporan-penjemputan-${m.date || 'semua'}.pdf`;
+const isRange = (m: ReportMeta) => !!m.to && m.to !== m.date;
+
+export const reportFileName = (m: ReportMeta) =>
+  `laporan-penjemputan-${m.date || 'semua'}${isRange(m) ? `_${m.to}` : ''}.pdf`;
+
+function periodLine(m: ReportMeta): string {
+  if (!isRange(m)) return m.date ? longDate(m.date) : 'Semua tanggal';
+  return `${m.date ? longDate(m.date) : 'Awal'} s.d. ${longDate(m.to!)}`;
+}
 
 function filterLine(m: ReportMeta): string {
-  const parts = [m.kelas && `Kelas ${m.kelas}`, m.status && (STATUS[m.status as keyof typeof STATUS] ?? m.status), m.q && `Cari: "${m.q}"`];
+  const parts = [m.jenjang, m.kelas && `Kelas ${m.kelas}`, m.status && (STATUS[m.status as keyof typeof STATUS] ?? m.status), m.q && `Cari: "${m.q}"`];
   return parts.filter(Boolean).join(', ');
 }
 
 export function buildReportHtml(rows: LogRow[], meta: ReportMeta): string {
   const count = (s: LogRow['status']) => rows.filter((r) => r.status === s).length;
-  const showDate = !meta.date;
+  const showDate = !meta.date || isRange(meta);
   const filters = filterLine(meta);
 
   const body = rows.map((r) => `<tr>
@@ -59,7 +68,7 @@ export function buildReportHtml(rows: LogRow[], meta: ReportMeta): string {
     .empty { text-align: center; color: #475569; padding: 28px; }
   </style></head><body>
     <h1>Laporan Penjemputan</h1>
-    <p class="sub">${meta.date ? esc(longDate(meta.date)) : 'Semua tanggal'}${filters ? ` &middot; ${esc(filters)}` : ''}</p>
+    <p class="sub">${esc(periodLine(meta))}${filters ? ` &middot; ${esc(filters)}` : ''}</p>
     <div class="sums">
       <div class="sum"><span>Dijemput</span> <b>${count('verified')}</b></div>
       <div class="sum"><span>Scan ganda</span> <b>${count('duplicate')}</b></div>

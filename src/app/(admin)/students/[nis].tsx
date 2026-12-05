@@ -5,12 +5,12 @@ import * as ImagePicker from 'expo-image-picker';
 import QRCode from 'react-native-qrcode-svg';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel } from '@/components/Bento';
 import { Btn, Field, Panel } from '@/components/form';
-import { deleteStudent, getGuardian, getQrToken, issueQr, listStudents, revokeQr, saveStudent, setStudentActive, uploadPhoto, type Guardian, type Student } from '@/lib/admin';
+import { createGuardianAccounts, deleteStudent, getGuardian, getQrToken, issueQr, listStudents, resetGuardianPin, revokeQr, saveStudent, setStudentActive, uploadPhoto, type Guardian, type Student } from '@/lib/admin';
 import { confirmAction } from '@/lib/confirm';
 import { normalizeClassName } from '@/lib/grade';
 import { usePhotoUrl } from '@/lib/photo';
 import { downloadQr } from '@/lib/qrDownload';
-import { colors, radius } from '@/theme';
+import { colors, radius, tones } from '@/theme';
 
 export default function StudentDetail() {
   const router = useRouter();
@@ -48,6 +48,21 @@ export default function StudentDetail() {
     if (!token || !student) return;
     try { await downloadQr({ studentName: student.full_name, className: student.class_name, nis, token }); }
     catch { setMsg('Gagal mengunduh QR.'); }
+  };
+
+  // The PIN is shown once here; it cannot be read back later.
+  const account = () => {
+    const hasAccount = !!guardian?.user_id;
+    const run = async () => {
+      try {
+        const slip = hasAccount ? await resetGuardianPin(nis) : (await createGuardianAccounts([nis])).created[0];
+        if (!slip) { setMsg('Gagal membuat akun wali.'); return; }
+        setMsg(`Login wali: NIS ${slip.nis}, PIN ${slip.pin}. Catat sekarang, PIN tidak bisa dilihat lagi.`);
+        await load();
+      } catch { setMsg('Gagal mengatur akun wali.'); }
+    };
+    if (hasAccount) confirmAction('Reset PIN wali?', 'PIN lama tidak berlaku lagi.', run, 'Reset');
+    else void run();
   };
 
   const pickPhoto = async () => {
@@ -145,6 +160,7 @@ export default function StudentDetail() {
         <Field placeholder="Hubungan (Ibu, Ayah, ...)" value={form.relationship} onChangeText={(v) => setForm({ ...form, relationship: v })} />
         <Field placeholder="Nomor HP" keyboardType="phone-pad" value={form.phone_number} onChangeText={(v) => setForm({ ...form, phone_number: v })} />
         <Btn icon="qr-code-outline" label={guardian ? 'Terbitkan ulang QR' : 'Terbitkan QR'} onPress={issue} />
+        {guardianLive && <Btn icon="key-outline" label={guardian?.user_id ? 'Reset PIN wali' : 'Buat akun wali'} tone={tones.teal.bg} onPress={account} />}
         {guardianLive && <Btn label="Cabut QR" tone={colors.danger} onPress={async () => { await revokeQr(nis); await load(); }} />}
       </Panel>
 

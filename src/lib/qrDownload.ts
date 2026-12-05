@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
-import { buildCardsHtml, type Card } from '@/lib/cards';
+import { buildCardsHtml, buildPinsHtml, type Card, type PinSlip } from '@/lib/cards';
 
 export const qrFileName = (nis: string) => `qr-${nis}.png`;
 
@@ -54,4 +54,20 @@ export async function downloadCards(
   }
   const { uri } = await Print.printToFileAsync({ html });
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'kartu-qr-murid.pdf' });
+}
+
+// Guardian PIN slips: same print/share path as the bulk QR cards.
+export async function downloadPins(
+  rows: PinSlip[],
+  platform: string = Platform.OS,
+  printHtml: (html: string) => void = printInBrowser,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const html = buildPinsHtml(rows);
+  if (platform === 'web') {
+    printHtml(html);
+    return;
+  }
+  const { uri } = await Print.printToFileAsync({ html });
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'pin-wali.pdf' });
 }
