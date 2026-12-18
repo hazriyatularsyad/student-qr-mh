@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import Import from '@/app/(admin)/import';
@@ -33,7 +35,7 @@ test('imports CSV then generates bulk QR cards for all imported students', async
   (downloadCards as jest.Mock).mockResolvedValue(undefined);
 
   await render(<Import />);
-  await fireEvent.press(screen.getByText('Pilih file CSV'));
+  await fireEvent.press(screen.getByText('Pilih file Excel / CSV'));
 
   expect(await screen.findByText(/2 murid tersimpan/)).toBeTruthy();
   expect(screen.getByText('Aksa Pratama')).toBeTruthy();
@@ -55,7 +57,7 @@ test('issues missing QR tokens automatically when generating bulk QR after impor
   (downloadCards as jest.Mock).mockResolvedValue(undefined);
 
   await render(<Import />);
-  await fireEvent.press(screen.getByText('Pilih file CSV'));
+  await fireEvent.press(screen.getByText('Pilih file Excel / CSV'));
 
   expect(await screen.findByText(/1 murid belum punya token QR/)).toBeTruthy();
   await fireEvent.press(screen.getByText('Generate QR Massal (2 kartu)'));
@@ -89,4 +91,34 @@ test('loads saved QR cards filtered by selected level and class', async () => {
   await waitFor(() => expect(downloadCards).toHaveBeenCalledWith([
     { nis: '001', studentName: 'Aksa Pratama', className: '3-A', token: 'a'.repeat(64) },
   ]));
+});
+
+test('reads an .xlsx file through the same validation', async () => {
+  const xlsx = readFileSync(join(__dirname, '../../public/template-murid.xlsx'));
+  (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: 'file:///murid.xlsx', name: 'murid.xlsx' }],
+  });
+  global.fetch = jest.fn(async () => ({
+    arrayBuffer: async () => xlsx.buffer.slice(xlsx.byteOffset, xlsx.byteOffset + xlsx.byteLength),
+  })) as unknown as typeof fetch;
+  (importStudents as jest.Mock).mockResolvedValue({ ok: true, issued: [] });
+  (listQrCards as jest.Mock).mockResolvedValue([]);
+
+  await render(<Import />);
+  await fireEvent.press(screen.getByText('Pilih file Excel / CSV'));
+
+  expect(await screen.findByText(/2 murid tersimpan/)).toBeTruthy();
+  expect((importStudents as jest.Mock).mock.calls[0][0][0]).toMatchObject({ nis: '001', nama_murid: 'Aksa Pratama', kelas: '3-A' });
+});
+
+test('rejects the old .xls format with a clear message', async () => {
+  (DocumentPicker.getDocumentAsync as jest.Mock).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: 'file:///murid.xls', name: 'murid.xls' }],
+  });
+  await render(<Import />);
+  await fireEvent.press(screen.getByText('Pilih file Excel / CSV'));
+  expect(await screen.findByText(/\.xls lama tidak didukung/)).toBeTruthy();
+  expect(importStudents).not.toHaveBeenCalled();
 });

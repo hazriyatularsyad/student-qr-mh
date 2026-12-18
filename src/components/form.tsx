@@ -10,12 +10,15 @@ export const Field = ({ icon, ...p }: TextInputProps & { icon?: IconName }) => (
   </View>
 );
 
-export const Btn = ({ label, onPress, tone, disabled, icon }: { label: string; onPress: () => void; tone?: string; disabled?: boolean; icon?: IconName }) => (
-  <Pressable onPress={onPress} disabled={disabled} style={[s.btn, tone ? { backgroundColor: tone } : primaryButton, { opacity: disabled ? 0.5 : 1 }]}>
-    {icon && <Icon name={icon} size={20} color={colors.onBright} />}
-    <Text style={s.btnText}>{label}</Text>
-  </Pressable>
-);
+export const Btn = ({ label, onPress, tone, disabled, icon }: { label: string; onPress: () => void; tone?: string; disabled?: boolean; icon?: IconName }) => {
+  const fg = tone === colors.line ? colors.ink : colors.onBright; // dark text is unreadable on the dim "line" tone
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={[s.btn, tone ? { backgroundColor: tone } : primaryButton, { opacity: disabled ? 0.5 : 1 }]}>
+      {icon && <Icon name={icon} size={20} color={fg} />}
+      <Text style={[s.btnText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+};
 
 export type Option = { label: string; value: string };
 

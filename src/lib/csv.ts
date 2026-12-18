@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { readSheet } from 'read-excel-file/universal-single-thread';
 import { normalizeClassName } from '@/lib/grade';
 
 export type ImportRow = {
@@ -38,4 +39,11 @@ export function parseStudentsCsv(text: string): { rows: ImportRow[]; errors: Csv
     rows.push(row);
   });
   return { rows: errors.length ? [] : rows, errors };
+}
+
+// First sheet of an .xlsx -> CSV text, so Excel files share parseStudentsCsv and its validation.
+// Every cell becomes a string; make NIS cells "Text" in Excel to keep leading zeros (the template does).
+export async function xlsxToCsv(buf: ArrayBuffer): Promise<string> {
+  const rows = await readSheet(buf);
+  return Papa.unparse(rows.map((r) => r.map((c) => (c == null ? '' : String(c)))));
 }

@@ -94,7 +94,7 @@ export default function StudentDetail() {
   const removeStudent = () => {
     confirmAction(
       'Hapus murid?',
-      `Data ${student?.full_name ?? nis} akan dihapus permanen.`,
+      `Data ${student?.full_name ?? nis} beserta seluruh riwayat penjemputannya akan dihapus permanen.`,
       async () => {
         try {
           await deleteStudent(nis);

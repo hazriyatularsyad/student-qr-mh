@@ -1,15 +1,26 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import QRCode from 'react-native-qrcode-svg';
 import { Btn, Panel } from '@/components/form';
 import { listQrCards } from '@/lib/admin';
 import type { Card } from '@/lib/cards';
-import type { ImportRow } from '@/lib/csv';
+import { xlsxToCsv, type ImportRow } from '@/lib/csv';
 import { classFolderOf, getClassFolder, LEVEL_META, levelOf, LEVELS, type Level } from '@/lib/grade';
 import { generateMissingQrCards, importCsvData, type ImportDataOutcome } from '@/lib/importFlow';
 import { downloadCards, downloadQr } from '@/lib/qrDownload';
 import { colors, fonts, glass, radius } from '@/theme';
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function downloadTemplate() {
+  const a = document.createElement('a');
+  a.href = '/template-murid.xlsx';
+  a.download = 'template-murid.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 export default function Import() {
   const [busy, setBusy] = useState(false);
@@ -25,11 +36,15 @@ export default function Import() {
   const [fail, setFail] = useState<string | null>(null);
 
   const pick = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', '*/*'] });
+    const r = await DocumentPicker.getDocumentAsync({ type: [XLSX_MIME, 'text/csv', 'text/comma-separated-values', 'text/plain', '*/*'] });
     if (r.canceled) return;
+    const asset = r.assets[0];
+    const fileName = asset.name ?? asset.uri;
+    if (/\.xls$/i.test(fileName)) { setFail('Format .xls lama tidak didukung. Simpan ulang sebagai .xlsx atau CSV.'); return; }
     setBusy(true); setOut(null); setFail(null); setNote(null); setCards([]); setMissingRows([]); setCardSource(null);
     try {
-      const text = await (await fetch(r.assets[0].uri)).text();
+      const res = await fetch(asset.uri);
+      const text = /\.xlsx$/i.test(fileName) ? await xlsxToCsv(await res.arrayBuffer()) : await res.text();
       const result = await importCsvData(text);
       setOut(result);
       if (result.kind === 'done') {
@@ -104,11 +119,14 @@ export default function Import() {
 
   return (
     <ScrollView contentContainerStyle={s.wrap}>
-      <Text style={s.title}>Impor murid dari CSV</Text>
-      <Text style={s.hint}>Kolom: nis, nama_murid, panggilan, kelas, nama_wali, hubungan, no_hp. Pemisah koma atau titik koma. Jika ada satu baris salah, tidak ada yang tersimpan.</Text>
+      <Text style={s.title}>Impor murid dari Excel / CSV</Text>
+      <Text style={s.hint}>Kolom: nis, nama_murid, panggilan, kelas, nama_wali, hubungan, no_hp. File .xlsx (Excel) atau CSV. Di Excel, format kolom nis sebagai Teks agar angka 0 di depan tidak hilang. Jika ada satu baris salah, tidak ada yang tersimpan.</Text>
 
       <Panel>
-        <Btn icon="cloud-upload-outline" label={busy ? 'Memproses…' : 'Pilih file CSV'} onPress={pick} disabled={busy || qrBusy} />
+        <Btn icon="cloud-upload-outline" label={busy ? 'Memproses…' : 'Pilih file Excel / CSV'} onPress={pick} disabled={busy || qrBusy} />
+        {Platform.OS === 'web' && (
+          <Btn icon="download-outline" label="Unduh template Excel" tone={colors.line} onPress={downloadTemplate} disabled={busy || qrBusy} />
+        )}
       </Panel>
 
       <Panel>
