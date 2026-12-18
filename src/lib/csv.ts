@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import { readSheet } from 'read-excel-file/universal-single-thread';
-import { normalizeClassName } from '@/lib/grade';
+import { CLASS_HINT, levelOf, normalizeClassName } from '@/lib/grade';
 
 export type ImportRow = {
   nis: string; nama_murid: string; panggilan: string; kelas: string;
@@ -34,6 +34,7 @@ export function parseStudentsCsv(text: string): { rows: ImportRow[]; errors: Csv
     row.kelas = normalizeClassName(row.kelas);
     const empty = REQUIRED.filter((c) => !row[c]);
     if (empty.length) errors.push({ row: i + 1, message: `Kolom ${empty.join(', ')} wajib diisi.` });
+    else if (!levelOf(row.kelas)) errors.push({ row: i + 1, message: `"${row.kelas}": ${CLASS_HINT}` });
     if (row.nis && seen.has(row.nis)) errors.push({ row: i + 1, message: `NIS ${row.nis} dobel di file.` });
     seen.add(row.nis);
     rows.push(row);

@@ -3,11 +3,14 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/Bento';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { createStaff, listStaff, setStaffActive, type StaffRow } from '@/lib/admin';
+import { useAuth } from '@/lib/auth';
+import { confirmAction } from '@/lib/confirm';
 import { useWide } from '@/lib/layout';
 import { colors, glass, radius } from '@/theme';
 
 export default function Staff() {
   const wide = useWide();
+  const { session } = useAuth();
   const [rows, setRows] = useState<StaffRow[]>([]);
   const [f, setF] = useState({ email: '', password: '', full_name: '' });
   const [role, setRole] = useState<'petugas' | 'admin'>('petugas');
@@ -20,6 +23,14 @@ export default function Staff() {
     if (!f.email.includes('@') || f.password.length < 8 || !f.full_name.trim()) { setMsg('Email valid, kata sandi minimal 8 karakter, dan nama wajib diisi.'); return; }
     try { await createStaff({ ...f, full_name: f.full_name.trim(), role }); setF({ email: '', password: '', full_name: '' }); setMsg('Akun dibuat.'); void load(); }
     catch { setMsg('Gagal membuat akun.'); }
+  };
+
+  const toggle = (item: StaffRow) => {
+    const run = async () => {
+      try { await setStaffActive(item.id, !item.is_active); void load(); } catch { setMsg('Gagal mengubah status akun.'); }
+    };
+    if (item.is_active) confirmAction('Nonaktifkan akun?', `${item.full_name} tidak bisa masuk lagi sampai diaktifkan.`, run, 'Nonaktifkan');
+    else void run();
   };
 
   return (
@@ -51,9 +62,13 @@ export default function Staff() {
                 <Text style={s.name}>{item.full_name}</Text>
                 <Text style={s.meta}>{item.role}{item.is_active ? '' : ', nonaktif'}</Text>
               </View>
-              <Pressable onPress={async () => { await setStaffActive(item.id, !item.is_active); void load(); }}>
-                <Text style={s.link}>{item.is_active ? 'Nonaktifkan' : 'Aktifkan'}</Text>
-              </Pressable>
+              {item.id === session?.user.id ? (
+                <Text style={s.meta}>Akun Anda</Text> // deactivating yourself locks the only admin out
+              ) : (
+                <Pressable accessibilityRole="button" onPress={() => toggle(item)}>
+                  <Text style={s.link}>{item.is_active ? 'Nonaktifkan' : 'Aktifkan'}</Text>
+                </Pressable>
+              )}
             </View>
           )}
         />

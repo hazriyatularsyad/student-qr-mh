@@ -46,3 +46,8 @@ test('a class typed as "Kelas, 3-A" is stored as "3-A"', () => {
   const r = parseStudentsCsv(`${H}\n001,Budi,,"Kelas, 3-A",Dewi,Ibu,082\n`);
   expect(r.rows[0].kelas).toBe('3-A');
 });
+
+test('an unrecognised class is a row error (it would vanish from every folder)', () => {
+  const r = parseStudentsCsv(`${H}\n001,A,,xyz,W,Ibu,1\n002,B,,TK-A,W,Ibu,2\n`);
+  expect(r.errors).toEqual([{ row: 1, message: expect.stringContaining('xyz') }]);
+});

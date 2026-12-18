@@ -7,7 +7,7 @@ import { Avatar, BentoGrid, IconBadge, Tile, TileLabel } from '@/components/Bent
 import { Btn, Field, Panel } from '@/components/form';
 import { createGuardianAccounts, deleteStudent, getGuardian, getQrToken, issueQr, listStudents, resetGuardianPin, revokeQr, saveStudent, setStudentActive, uploadPhoto, type Guardian, type Student } from '@/lib/admin';
 import { confirmAction } from '@/lib/confirm';
-import { normalizeClassName } from '@/lib/grade';
+import { CLASS_HINT, levelOf, normalizeClassName } from '@/lib/grade';
 import { usePhotoUrl } from '@/lib/photo';
 import { downloadQr } from '@/lib/qrDownload';
 import { colors, radius, tones } from '@/theme';
@@ -76,6 +76,7 @@ export default function StudentDetail() {
       setMsg('Nama lengkap dan kelas wajib diisi.');
       return;
     }
+    if (!levelOf(normalizeClassName(studentForm.class_name))) { setMsg(CLASS_HINT); return; }
     try {
       await saveStudent({
         nis,
@@ -90,6 +91,10 @@ export default function StudentDetail() {
       setMsg('Gagal memperbarui data murid.');
     }
   };
+
+  const revoke = () => confirmAction('Cabut QR?', 'QR wali langsung tidak berlaku dan wali tidak bisa membuat QR baru sendiri.', async () => {
+    try { await revokeQr(nis); await load(); } catch { setMsg('Gagal mencabut QR.'); }
+  }, 'Cabut');
 
   const removeStudent = () => {
     confirmAction(
@@ -161,7 +166,7 @@ export default function StudentDetail() {
         <Field placeholder="Nomor HP" keyboardType="phone-pad" value={form.phone_number} onChangeText={(v) => setForm({ ...form, phone_number: v })} />
         <Btn icon="qr-code-outline" label={guardian ? 'Terbitkan ulang QR' : 'Terbitkan QR'} onPress={issue} />
         {guardianLive && <Btn icon="key-outline" label={guardian?.user_id ? 'Reset PIN wali' : 'Buat akun wali'} tone={tones.teal.bg} onPress={account} />}
-        {guardianLive && <Btn label="Cabut QR" tone={colors.danger} onPress={async () => { await revokeQr(nis); await load(); }} />}
+        {guardianLive && <Btn label="Cabut QR" tone={colors.danger} onPress={revoke} />}
       </Panel>
 
       <Panel style={{ marginTop: 12 }}>

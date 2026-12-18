@@ -4,10 +4,10 @@ import { useRouter } from 'expo-router';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel, TileValue } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
-import { createGuardianAccounts, listStudents, saveStudent, type Student } from '@/lib/admin';
+import { addStudent, createGuardianAccounts, listStudents, type Student } from '@/lib/admin';
 import { confirmAction } from '@/lib/confirm';
 import { downloadPins } from '@/lib/qrDownload';
-import { countByLevel, LEVEL_META, LEVELS, normalizeClassName } from '@/lib/grade';
+import { CLASS_HINT, countByLevel, LEVEL_META, levelOf, LEVELS, normalizeClassName } from '@/lib/grade';
 import { useWide } from '@/lib/layout';
 import { colors, glass, radius, tones, type Tone } from '@/theme';
 
@@ -31,8 +31,11 @@ export default function Students() {
 
   const save = async () => {
     if (!form.nis.trim() || !form.full_name.trim() || !form.class_name.trim()) { setMsg('NIS, nama, dan kelas wajib diisi.'); return; }
+    const class_name = normalizeClassName(form.class_name);
+    if (!levelOf(class_name)) { setMsg(CLASS_HINT); return; }
     try {
-      await saveStudent({ nis: form.nis.trim(), full_name: form.full_name.trim(), nickname: form.nickname.trim() || null, class_name: normalizeClassName(form.class_name) });
+      const r = await addStudent({ nis: form.nis.trim(), full_name: form.full_name.trim(), nickname: form.nickname.trim() || null, class_name });
+      if (r === 'taken') { setMsg(`NIS ${form.nis.trim()} sudah dipakai murid lain.`); return; }
       setForm(EMPTY); setMsg('Murid disimpan.'); setOpen(false); void load();
     } catch { setMsg('Gagal menyimpan murid.'); }
   };

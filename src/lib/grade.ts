@@ -98,6 +98,8 @@ export function classFolderOf(className: string): string | null {
   return null;
 }
 
+export const CLASS_HINT = 'Kelas tidak dikenali. Contoh: TK-A, 3-A, 7-B, 10-IPA.';
+
 export function levelOf(className: string): Level | null {
   const folder = classFolderOf(className);
   if (folder === 'TK-A' || folder === 'TK-B') return 'TK';

@@ -45,6 +45,14 @@ export async function saveStudent(s: Pick<Student, 'nis' | 'full_name' | 'nickna
   if (error) throw error;
 }
 
+// New student only: a taken NIS fails instead of overwriting someone else's record.
+export async function addStudent(s: Pick<Student, 'nis' | 'full_name' | 'nickname' | 'class_name'>): Promise<'ok' | 'taken'> {
+  const { error } = await supabase.from('students').insert(s);
+  if (error?.code === '23505') return 'taken';
+  if (error) throw error;
+  return 'ok';
+}
+
 export async function setStudentActive(nis: string, active: boolean): Promise<void> {
   const { error } = await supabase.from('students').update({ is_active: active }).eq('nis', nis);
   if (error) throw error;
