@@ -4,10 +4,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel, TileValue } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
-import { listStudents, saveStudent, type Student } from '@/lib/admin';
-import { countByFolder, isLevel, LEVEL_META, levelOf, normalizeClassName, type Level } from '@/lib/grade';
+import { addStudent, listStudents, type Student } from '@/lib/admin';
+import { CLASS_HINT, countByFolder, isLevel, LEVEL_META, levelOf, normalizeClassName, type Level } from '@/lib/grade';
+import { confirmMakeAccounts } from '@/lib/guardianAccounts';
 import { useWide } from '@/lib/layout';
-import { colors, glass, radius, type Tone } from '@/theme';
+import { colors, glass, radius, tones, type Tone } from '@/theme';
 
 const FOLDER_TONES: Tone[] = ['gold', 'forest', 'coral', 'teal', 'plum', 'indigo'];
 
@@ -36,13 +37,11 @@ export default function LevelStudents() {
       setMsg('NIS, nama, dan kelas wajib diisi.');
       return;
     }
+    const class_name = normalizeClassName(form.class_name);
+    if (!levelOf(class_name)) { setMsg(CLASS_HINT); return; }
     try {
-      await saveStudent({
-        nis: form.nis.trim(),
-        full_name: form.full_name.trim(),
-        nickname: form.nickname.trim() || null,
-        class_name: normalizeClassName(form.class_name),
-      });
+      const r = await addStudent({ nis: form.nis.trim(), full_name: form.full_name.trim(), nickname: form.nickname.trim() || null, class_name });
+      if (r === 'taken') { setMsg(`NIS ${form.nis.trim()} sudah dipakai murid lain.`); return; }
       setForm(emptyForm);
       setMsg('Murid disimpan.');
       setOpen(false);
@@ -54,6 +53,7 @@ export default function LevelStudents() {
 
   const shown = rows.filter((r) => levelOf(r.class_name) === level);
   const counts = countByFolder(shown, level);
+  const makeAccounts = () => confirmMakeAccounts(meta.label, (r) => levelOf(r.class_name) === level, setMsg);
 
   const formPanel = (
     <Panel style={wide ? { width: 320 } : undefined}>
@@ -73,6 +73,7 @@ export default function LevelStudents() {
         {!wide && <Btn icon={open ? 'close' : 'add'} label={open ? 'Tutup form' : 'Tambah murid'} onPress={() => setOpen(!open)} />}
       </View>
       {msg && <Text style={s.msg}>{msg}</Text>}
+      <Btn icon="key-outline" label={`Buat akun wali ${meta.label}`} tone={tones.teal.bg} onPress={makeAccounts} />
       <BentoGrid>
         {meta.folders.map((folder, i) => {
           const tone = FOLDER_TONES[i % FOLDER_TONES.length];

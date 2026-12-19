@@ -32,12 +32,19 @@ export async function revokeQr(nis: string): Promise<void> {
   if (error) throw error;
 }
 
+const PAGE = 1000; // PostgREST max_rows: one request never returns more
+
+// Every matching student, fetched page by page, so folders and counts see the whole school.
 export async function listStudents(q = ''): Promise<Student[]> {
-  let query = supabase.from('students').select('*').order('class_name').order('full_name').limit(300);
-  if (q) query = query.or(`full_name.ilike.%${q}%,nis.ilike.%${q}%`);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as Student[];
+  const out: Student[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let query = supabase.from('students').select('*').order('class_name').order('full_name').order('nis').range(from, from + PAGE - 1);
+    if (q) query = query.or(`full_name.ilike.%${q}%,nis.ilike.%${q}%`);
+    const { data, error } = await query;
+    if (error) throw error;
+    out.push(...((data ?? []) as Student[]));
+    if (!data || data.length < PAGE) return out;
+  }
 }
 
 export async function saveStudent(s: Pick<Student, 'nis' | 'full_name' | 'nickname' | 'class_name'>): Promise<void> {

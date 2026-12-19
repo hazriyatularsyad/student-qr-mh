@@ -4,11 +4,12 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Btn, Field, Panel, Separator } from '@/components/form';
 import { Avatar } from '@/components/Bento';
 import { Icon } from '@/components/Icon';
-import { listQrCards, listStudents, saveStudent, type Student } from '@/lib/admin';
-import { classFolderOf, getClassFolder, normalizeClassName } from '@/lib/grade';
+import { addStudent, listQrCards, listStudents, type Student } from '@/lib/admin';
+import { CLASS_HINT, classFolderOf, getClassFolder, levelOf, normalizeClassName } from '@/lib/grade';
+import { confirmMakeAccounts } from '@/lib/guardianAccounts';
 import { useWide } from '@/lib/layout';
 import { downloadCards } from '@/lib/qrDownload';
-import { colors, glass, radius } from '@/theme';
+import { colors, glass, radius, tones } from '@/theme';
 
 export default function GradeStudents() {
   const router = useRouter();
@@ -36,13 +37,11 @@ export default function GradeStudents() {
       setMsg('NIS, nama, dan kelas wajib diisi.');
       return;
     }
+    const class_name = normalizeClassName(form.class_name);
+    if (!levelOf(class_name)) { setMsg(CLASS_HINT); return; }
     try {
-      await saveStudent({
-        nis: form.nis.trim(),
-        full_name: form.full_name.trim(),
-        nickname: form.nickname.trim() || null,
-        class_name: normalizeClassName(form.class_name),
-      });
+      const r = await addStudent({ nis: form.nis.trim(), full_name: form.full_name.trim(), nickname: form.nickname.trim() || null, class_name });
+      if (r === 'taken') { setMsg(`NIS ${form.nis.trim()} sudah dipakai murid lain.`); return; }
       setForm(emptyForm);
       setMsg('Murid disimpan.');
       setOpen(false);
@@ -53,6 +52,7 @@ export default function GradeStudents() {
   };
 
   const shown = rows.filter((r) => classFolderOf(r.class_name) === folderId);
+  const makeAccounts = () => confirmMakeAccounts(folderLabel, (r) => classFolderOf(r.class_name) === folderId, setMsg);
 
   const printClassQr = async () => {
     const nisList = shown.filter((x) => x.is_active).map((x) => x.nis);
@@ -98,6 +98,7 @@ export default function GradeStudents() {
             onPress={printClassQr}
             disabled={qrBusy || shown.length === 0}
           />
+          <Btn icon="key-outline" label={`Buat akun wali ${folderLabel}`} tone={tones.teal.bg} onPress={makeAccounts} disabled={shown.length === 0} />
           {!wide && <Btn icon={open ? 'close' : 'add'} label={open ? 'Tutup form' : 'Tambah murid'} onPress={() => setOpen(!open)} />}
         </View>
       </View>

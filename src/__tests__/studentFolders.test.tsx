@@ -103,3 +103,11 @@ test('class page can load and download QR cards for that class', async () => {
   await waitFor(() => expect(listQrCards).toHaveBeenCalledWith(['1', '2']));
   expect(downloadCards).toHaveBeenCalledWith(classCards);
 });
+
+test('level and class folders each offer guardian accounts for just that group', async () => {
+  await render(<LevelStudents />);
+  expect(await screen.findByText('Buat akun wali SD')).toBeTruthy();
+  mockParams = { grade: '3' };
+  await render(<GradeStudents />);
+  expect(await screen.findByText(/Buat akun wali .*3/)).toBeTruthy();
+});
