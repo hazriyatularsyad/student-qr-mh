@@ -16,6 +16,7 @@ export type CheckResult = {
   guardian?: GuardianInfo;
   previous_scanned_at?: string;
   previous_scanner_name?: string;
+  warning?: string | null;
 };
 
 export type ConfirmResult = {
@@ -45,4 +46,5 @@ export type LogRow = {
   scanner_name: string | null;
   substitute_name: string | null;
   substitute_status: string | null;
+  notes?: string | null;
 };

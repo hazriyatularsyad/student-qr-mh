@@ -18,6 +18,7 @@ function Row({ r, showDate }: { r: LogRow; showDate?: boolean }) {
         {r.class_name && <Text style={s.meta}>Kelas {r.class_name}, NIS {r.student_nis}</Text>}
         {r.guardian_name && <Text style={s.meta}>Wali: {r.guardian_name} ({r.relationship})</Text>}
         {r.substitute_name && <Text style={s.sub}>Pengganti: {r.substitute_name} ({r.substitute_status})</Text>}
+        {r.status === 'verified' && r.notes && <Text style={s.sub}>{r.notes}</Text>}
       </View>
       <View style={s.side}>
         <View style={s.statusRow}>
@@ -66,6 +67,7 @@ export function LogList({ rows, inline, showDate }: { rows: LogRow[]; inline?: b
             {r.class_name && <Text style={s.meta}>Kelas {r.class_name}, NIS {r.student_nis}</Text>}
             {r.guardian_name && <Text style={s.meta}>Wali: {r.guardian_name} ({r.relationship})</Text>}
             {r.substitute_name && <Text style={s.sub}>Pengganti: {r.substitute_name} ({r.substitute_status})</Text>}
+        {r.status === 'verified' && r.notes && <Text style={s.sub}>{r.notes}</Text>}
           </View>
           <View style={s.side}>
             <View style={s.statusRow}>

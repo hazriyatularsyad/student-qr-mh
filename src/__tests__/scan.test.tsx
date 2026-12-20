@@ -125,3 +125,11 @@ test('shows daily scan progress (e.g. scan 2 of 3) and blocks once max limit is 
   expect(await screen.findByText('Batas scan (3x) tercapai')).toBeTruthy();
   expect(screen.queryByText('Konfirmasi')).toBeNull();
 });
+
+test('a student from another level is accepted with a visible warning', async () => {
+  (checkPickup as jest.Mock).mockResolvedValue({ ...ready, warning: 'Murid TK dipindai di gerbang SD' });
+  await render(<Scan />);
+  await scan();
+  expect(await screen.findByText('Murid TK dipindai di gerbang SD')).toBeTruthy();
+  expect(screen.getByText('Konfirmasi')).toBeTruthy();
+});

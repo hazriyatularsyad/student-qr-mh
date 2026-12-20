@@ -70,6 +70,15 @@ export function ConfirmSheet({ result, busy, error, onConfirm, onClose }: Props)
           </Tile>
         )}
 
+        {result.warning && (
+          <Tile tone="coral" span={2}>
+            <View style={styles.row}>
+              <Icon name="warning" size={22} color={colors.onBright} />
+              <Text style={styles.guardian}>{result.warning}</Text>
+            </View>
+          </Tile>
+        )}
+
         {result.status === 'ready' && result.guardian && (
           <Tile tone="indigo" span={2}>
             <View style={styles.row}>

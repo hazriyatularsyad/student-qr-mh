@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/Bento';
 import { Btn, Field, Panel, Separator } from '@/components/form';
-import { createStaff, listStaff, setStaffActive, type StaffRow } from '@/lib/admin';
+import { createStaff, listStaff, setStaffActive, setStaffJenjang, type StaffRow } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { confirmAction } from '@/lib/confirm';
 import { useWide } from '@/lib/layout';
@@ -33,6 +33,10 @@ export default function Staff() {
     else void run();
   };
 
+  const setLevel = async (item: StaffRow, jenjang: string | null) => {
+    try { await setStaffJenjang(item.id, jenjang); void load(); } catch { setMsg('Gagal mengubah jenjang petugas.'); }
+  };
+
   return (
     <View style={s.wrap}>
       {msg && <Text style={s.msg}>{msg}</Text>}
@@ -61,6 +65,15 @@ export default function Staff() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={s.name}>{item.full_name}</Text>
                 <Text style={s.meta}>{item.role}{item.is_active ? '' : ', nonaktif'}</Text>
+                {item.role === 'petugas' && (
+                  <View style={[s.chips, { marginTop: 6, flexWrap: 'wrap' }]}>
+                    {[null, 'TK', 'SD', 'SMP', 'SMA'].map((j) => (
+                      <Pressable key={j ?? 'all'} accessibilityRole="button" accessibilityLabel={`Jenjang ${j ?? 'semua'} untuk ${item.full_name}`} onPress={() => void setLevel(item, j)} style={[s.chip, { minHeight: 36, paddingHorizontal: 12 }, item.jenjang === j && { backgroundColor: colors.gold }]}>
+                        <Text style={[s.chipText, item.jenjang === j && { color: colors.onBright }]}>{j ?? 'Semua'}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
               </View>
               {item.id === session?.user.id ? (
                 <Text style={s.meta}>Akun Anda</Text> // deactivating yourself locks the only admin out

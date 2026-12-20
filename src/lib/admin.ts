@@ -11,7 +11,7 @@ export type Student = {
   photo_url: string | null; is_active: boolean;
 };
 export type Guardian = { id: string; student_nis: string; full_name: string; relationship: string; phone_number: string; is_active: boolean; user_id: string | null };
-export type StaffRow = { id: string; full_name: string; role: 'petugas' | 'admin'; is_active: boolean };
+export type StaffRow = { id: string; full_name: string; role: 'petugas' | 'admin'; is_active: boolean; jenjang: string | null };
 
 export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
   const { data, error } = await supabase.rpc('import_students', { p_rows: rows });
@@ -87,13 +87,18 @@ export async function uploadPhoto(nis: string, uri: string): Promise<void> {
 }
 
 export async function listStaff(): Promise<StaffRow[]> {
-  const { data, error } = await supabase.from('staff').select('id, full_name, role, is_active').order('full_name');
+  const { data, error } = await supabase.from('staff').select('id, full_name, role, is_active, jenjang').order('full_name');
   if (error) throw error;
   return (data ?? []) as StaffRow[];
 }
 
 export async function setStaffActive(id: string, active: boolean): Promise<void> {
   const { error } = await supabase.from('staff').update({ is_active: active }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function setStaffJenjang(id: string, jenjang: string | null): Promise<void> {
+  const { error } = await supabase.from('staff').update({ jenjang }).eq('id', id);
   if (error) throw error;
 }
 
