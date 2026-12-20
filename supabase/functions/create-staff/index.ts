@@ -6,10 +6,10 @@ const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 Deno.serve(createHandler({
-  getCallerRole: async (authHeader) => {
+  getCaller: async (authHeader) => {
     const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
-    const { data } = await caller.rpc('current_staff_role');
-    return (data as string | null) ?? null;
+    const [role, jenjang] = await Promise.all([caller.rpc('current_staff_role'), caller.rpc('current_staff_jenjang')]);
+    return { role: (role.data as string | null) ?? null, jenjang: (jenjang.data as string | null) ?? null };
   },
   createAuthUser: async (email, password) => {
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });

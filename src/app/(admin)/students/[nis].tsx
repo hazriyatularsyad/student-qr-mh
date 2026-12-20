@@ -6,6 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { Avatar, BentoGrid, IconBadge, Tile, TileLabel } from '@/components/Bento';
 import { Btn, Field, Panel } from '@/components/form';
 import { createGuardianAccounts, deleteStudent, getGuardian, getQrToken, issueQr, listStudents, resetGuardianPin, revokeQr, saveStudent, setStudentActive, uploadPhoto, type Guardian, type Student } from '@/lib/admin';
+import { useAuth } from '@/lib/auth';
 import { confirmAction } from '@/lib/confirm';
 import { CLASS_HINT, levelOf, normalizeClassName } from '@/lib/grade';
 import { usePhotoUrl } from '@/lib/photo';
@@ -14,6 +15,7 @@ import { colors, radius, tones } from '@/theme';
 
 export default function StudentDetail() {
   const router = useRouter();
+  const { role } = useAuth();
   const { nis } = useLocalSearchParams<{ nis: string }>();
   const [student, setStudent] = useState<Student | null>(null);
   const [guardian, setGuardian] = useState<Guardian | null>(null);
@@ -84,6 +86,11 @@ export default function StudentDetail() {
         nickname: studentForm.nickname.trim() || null,
         class_name: normalizeClassName(studentForm.class_name),
       });
+      // A level admin loses sight of a student moved to another level.
+      if (role === 'admin' && levelOf(normalizeClassName(studentForm.class_name)) !== levelOf(student?.class_name ?? '')) {
+        router.replace('/students');
+        return;
+      }
       setEditing(false);
       setMsg('Data murid diperbarui.');
       await load();

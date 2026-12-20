@@ -13,7 +13,10 @@ export default function Staff() {
   const { session } = useAuth();
   const [rows, setRows] = useState<StaffRow[]>([]);
   const [f, setF] = useState({ email: '', password: '', full_name: '' });
-  const [role, setRole] = useState<'petugas' | 'admin'>('petugas');
+  const { role: myRole } = useAuth();
+  const isSuper = myRole === 'superadmin';
+  const [role, setRole] = useState<StaffRow['role']>('petugas');
+  const [level, setLevel] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => { try { setRows(await listStaff()); } catch { setMsg('Gagal memuat akun.'); } }, []);
@@ -21,7 +24,9 @@ export default function Staff() {
 
   const create = async () => {
     if (!f.email.includes('@') || f.password.length < 8 || !f.full_name.trim()) { setMsg('Email valid, kata sandi minimal 8 karakter, dan nama wajib diisi.'); return; }
-    try { await createStaff({ ...f, full_name: f.full_name.trim(), role }); setF({ email: '', password: '', full_name: '' }); setMsg('Akun dibuat.'); void load(); }
+    if (isSuper && role === 'admin' && !level) { setMsg('Pilih jenjang untuk admin jenjang.'); return; }
+    // the server puts a level admin's petugas in their own level
+    try { await createStaff({ ...f, full_name: f.full_name.trim(), role: isSuper ? role : 'petugas', jenjang: isSuper && role !== 'superadmin' ? level : null }); setF({ email: '', password: '', full_name: '' }); setMsg('Akun dibuat.'); void load(); }
     catch { setMsg('Gagal membuat akun.'); }
   };
 
@@ -33,7 +38,7 @@ export default function Staff() {
     else void run();
   };
 
-  const setLevel = async (item: StaffRow, jenjang: string | null) => {
+  const setStaffLevel = async (item: StaffRow, jenjang: string | null) => {
     try { await setStaffJenjang(item.id, jenjang); void load(); } catch { setMsg('Gagal mengubah jenjang petugas.'); }
   };
 
@@ -45,13 +50,28 @@ export default function Staff() {
           <Field placeholder="Nama lengkap" value={f.full_name} onChangeText={(v) => setF({ ...f, full_name: v })} />
           <Field placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} />
           <Field placeholder="Kata sandi, min. 8 karakter" secureTextEntry value={f.password} onChangeText={(v) => setF({ ...f, password: v })} />
-          <View style={s.chips}>
-            {(['petugas', 'admin'] as const).map((r) => (
-              <Pressable key={r} onPress={() => setRole(r)} style={[s.chip, role === r && { backgroundColor: colors.gold }]}>
-                <Text style={[s.chipText, role === r && { color: colors.onBright }]}>{r}</Text>
-              </Pressable>
-            ))}
-          </View>
+          {isSuper ? (
+            <>
+              <View style={[s.chips, { flexWrap: 'wrap' }]}>
+                {(['petugas', 'admin', 'superadmin'] as const).map((r) => (
+                  <Pressable key={r} onPress={() => setRole(r)} style={[s.chip, role === r && { backgroundColor: colors.gold }]}>
+                    <Text style={[s.chipText, role === r && { color: colors.onBright }]}>{r === 'admin' ? 'admin jenjang' : r}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {role !== 'superadmin' && (
+                <View style={[s.chips, { flexWrap: 'wrap' }]}>
+                  {(role === 'admin' ? ['TK', 'SD', 'SMP', 'SMA'] : [null, 'TK', 'SD', 'SMP', 'SMA']).map((j) => (
+                    <Pressable key={j ?? 'all'} accessibilityRole="button" accessibilityLabel={`Jenjang ${j ?? 'semua'}`} onPress={() => setLevel(j)} style={[s.chip, level === j && { backgroundColor: colors.gold }]}>
+                      <Text style={[s.chipText, level === j && { color: colors.onBright }]}>{j ?? 'Semua'}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </>
+          ) : (
+            <Text style={s.meta}>Akun baru menjadi petugas jenjang Anda.</Text>
+          )}
           <Btn icon="person-add-outline" label="Buat akun" onPress={create} />
         </Panel>
         <FlatList
@@ -64,11 +84,11 @@ export default function Staff() {
               <Avatar name={item.full_name} seed={item.id} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={s.name}>{item.full_name}</Text>
-                <Text style={s.meta}>{item.role}{item.is_active ? '' : ', nonaktif'}</Text>
-                {item.role === 'petugas' && (
+                <Text style={s.meta}>{item.role === 'admin' ? 'admin jenjang' : item.role}{item.jenjang ? ` ${item.jenjang}` : ''}{item.is_active ? '' : ', nonaktif'}</Text>
+                {isSuper && item.role === 'petugas' && (
                   <View style={[s.chips, { marginTop: 6, flexWrap: 'wrap' }]}>
                     {[null, 'TK', 'SD', 'SMP', 'SMA'].map((j) => (
-                      <Pressable key={j ?? 'all'} accessibilityRole="button" accessibilityLabel={`Jenjang ${j ?? 'semua'} untuk ${item.full_name}`} onPress={() => void setLevel(item, j)} style={[s.chip, { minHeight: 36, paddingHorizontal: 12 }, item.jenjang === j && { backgroundColor: colors.gold }]}>
+                      <Pressable key={j ?? 'all'} accessibilityRole="button" accessibilityLabel={`Jenjang ${j ?? 'semua'} untuk ${item.full_name}`} onPress={() => void setStaffLevel(item, j)} style={[s.chip, { minHeight: 36, paddingHorizontal: 12 }, item.jenjang === j && { backgroundColor: colors.gold }]}>
                         <Text style={[s.chipText, item.jenjang === j && { color: colors.onBright }]}>{j ?? 'Semua'}</Text>
                       </Pressable>
                     ))}

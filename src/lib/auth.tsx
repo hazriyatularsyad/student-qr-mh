@@ -3,7 +3,10 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { toLoginEmail } from '@/lib/wali';
 
-export type Role = 'petugas' | 'admin' | 'wali' | null;
+export type Role = 'petugas' | 'admin' | 'superadmin' | 'wali' | null;
+
+// Both see the admin screens; what an admin sees there is limited to their level by the database.
+export const isAdmin = (r: Role) => r === 'admin' || r === 'superadmin';
 type AuthValue = {
   session: Session | null;
   role: Role;
@@ -37,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       if (!s) { setRole(null); setLoading(false); return null; }
       const { data } = await supabase.rpc('current_app_role');
-      if (data !== 'petugas' && data !== 'admin' && data !== 'wali') {
+      if (data !== 'petugas' && data !== 'admin' && data !== 'superadmin' && data !== 'wali') {
         await supabase.auth.signOut(); // deactivated staff, unknown account, or student no longer active
         setSession(null); setRole(null); setLoading(false);
         return null;

@@ -1,10 +1,10 @@
 import { Redirect, Tabs } from 'expo-router';
-import { useAuth } from '@/lib/auth';
+import { isAdmin, useAuth } from '@/lib/auth';
 import { tabIcon, tabScreenOptions } from '@/lib/tabOptions';
 
 export default function AdminLayout() {
   const { role, loading } = useAuth();
-  if (!loading && role !== 'admin') return <Redirect href="/" />;
+  if (!loading && !isAdmin(role)) return <Redirect href="/" />;
   return (
     <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen name="home" options={{ title: 'Beranda', tabBarIcon: tabIcon('grid') }} />

@@ -11,7 +11,7 @@ export type Student = {
   photo_url: string | null; is_active: boolean;
 };
 export type Guardian = { id: string; student_nis: string; full_name: string; relationship: string; phone_number: string; is_active: boolean; user_id: string | null };
-export type StaffRow = { id: string; full_name: string; role: 'petugas' | 'admin'; is_active: boolean; jenjang: string | null };
+export type StaffRow = { id: string; full_name: string; role: 'petugas' | 'admin' | 'superadmin'; is_active: boolean; jenjang: string | null };
 
 export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
   const { data, error } = await supabase.rpc('import_students', { p_rows: rows });
@@ -48,7 +48,9 @@ export async function listStudents(q = ''): Promise<Student[]> {
 }
 
 export async function saveStudent(s: Pick<Student, 'nis' | 'full_name' | 'nickname' | 'class_name'>): Promise<void> {
-  const { error } = await supabase.from('students').upsert({ ...s, updated_at: new Date().toISOString() });
+  const { error } = await supabase.rpc('update_student', {
+    p_nis: s.nis, p_full_name: s.full_name, p_nickname: s.nickname, p_class_name: s.class_name,
+  });
   if (error) throw error;
 }
 
@@ -102,7 +104,7 @@ export async function setStaffJenjang(id: string, jenjang: string | null): Promi
   if (error) throw error;
 }
 
-export async function createStaff(b: { email: string; password: string; full_name: string; role: 'petugas' | 'admin' }): Promise<void> {
+export async function createStaff(b: { email: string; password: string; full_name: string; role: StaffRow['role']; jenjang: string | null }): Promise<void> {
   const { error } = await supabase.functions.invoke('create-staff', { body: b });
   if (error) throw error;
 }

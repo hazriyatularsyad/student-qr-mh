@@ -16,8 +16,9 @@ Deno.serve(createHandler({
     const { data } = await caller.rpc('current_staff_role');
     return (data as string | null) ?? null;
   },
-  listTargets: async (nis) => {
-    let q = admin.from('guardians')
+  listTargets: async (authHeader, nis) => {
+    const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
+    let q = caller.from('guardians')
       .select('id, student_nis, user_id, students!inner(full_name, class_name, is_active)')
       .eq('is_active', true)
       .eq('students.is_active', true);

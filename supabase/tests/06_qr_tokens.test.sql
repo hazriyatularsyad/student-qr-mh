@@ -8,7 +8,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm@test.local');
 insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'Petugas Satu', 'petugas'),
-  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'admin');
+  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'superadmin');
 insert into public.students (nis, full_name, class_name) values ('T900', 'Murid Uji', '4-A');
 
 set local role authenticated;

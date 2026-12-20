@@ -10,7 +10,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 't951@wali.test');
 insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'Petugas Satu', 'petugas'),
-  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'admin');
+  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'superadmin');
 insert into public.students (nis, full_name, class_name) values ('T950', 'Murid Wali', '2-A'), ('T951', 'Murid Lain', '2-B');
 
 -- admin issues both QRs, then the accounts are linked (as the Edge Function does)
@@ -26,7 +26,7 @@ update public.guardians set user_id = '00000000-0000-0000-0000-0000000000c2' whe
 -- roles
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
-select is(public.current_app_role(), 'admin', 'admin keeps admin role');
+select is(public.current_app_role(), 'superadmin', 'superadmin keeps its role');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 select is(public.current_app_role(), 'petugas', 'petugas keeps petugas role');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);

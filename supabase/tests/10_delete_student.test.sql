@@ -7,7 +7,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000b3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admb@test.local');
 insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'Petugas', 'petugas'),
-  ('00000000-0000-0000-0000-0000000000b3', 'Admin', 'admin');
+  ('00000000-0000-0000-0000-0000000000b3', 'Admin', 'superadmin');
 insert into public.students (nis, full_name, class_name) values ('T970', 'Murid Hapus', '5-A'), ('T971', 'Murid Tetap', '5-A');
 insert into public.guardians (student_nis, full_name, relationship, phone_number, qr_token_hash) values
   ('T970', 'Wali', 'Ibu', '08', 'h970');

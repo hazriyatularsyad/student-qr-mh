@@ -84,3 +84,14 @@ test('resetting an existing guardian PIN asks first', async () => {
   expect(confirmAction).toHaveBeenCalled();
   expect(await screen.findByText(/PIN 111222/)).toBeTruthy();
 });
+
+test('a level admin who moves a student to another level goes back to the list', async () => {
+  jest.spyOn(require('@/lib/auth'), 'useAuth').mockReturnValue({ role: 'admin' });
+  (getQrToken as jest.Mock).mockResolvedValue(null);
+  (saveStudent as jest.Mock).mockResolvedValue(undefined);
+  await render(<StudentDetail />);
+  await fireEvent.press(await screen.findByText('Edit data murid'));
+  await fireEvent.changeText(screen.getByDisplayValue('3-A'), '7-A');
+  await fireEvent.press(screen.getByText('Simpan perubahan'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/students'));
+});

@@ -2,8 +2,8 @@ export type Target = { guardian_id: string; nis: string; student_name: string; c
 
 export type Deps = {
   getCallerRole: (authHeader: string) => Promise<string | null>;
-  // Active guardians of active students; all of them, or only the given NIS.
-  listTargets: (nis?: string[]) => Promise<Target[]>;
+  // Active guardians of active students the caller may manage (read under the caller's RLS); all, or only the given NIS.
+  listTargets: (authHeader: string, nis?: string[]) => Promise<Target[]>;
   createAuthUser: (email: string, password: string) => Promise<{ id: string }>;
   linkGuardian: (guardianId: string, userId: string) => Promise<void>;
   deleteAuthUser: (id: string) => Promise<void>;
@@ -32,13 +32,14 @@ export const createHandler = (deps: Deps) => async (req: Request): Promise<Respo
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const auth = req.headers.get('authorization');
   if (!auth) return json(401, { error: 'Belum login.' });
-  if ((await deps.getCallerRole(auth)) !== 'admin') return json(403, { error: 'Hanya admin.' });
+  const role = await deps.getCallerRole(auth);
+  if (role !== 'admin' && role !== 'superadmin') return json(403, { error: 'Hanya admin.' });
 
   const pin = deps.randomPin ?? randomPin;
   const b = await req.json().catch(() => null);
 
   if (b?.action === 'create' && (b.nis === undefined || isNisList(b.nis))) {
-    const targets = (await deps.listTargets(b.nis)).filter((t) => !t.user_id);
+    const targets = (await deps.listTargets(auth, b.nis)).filter((t) => !t.user_id);
     const created: { nis: string; student_name: string; class_name: string; pin: string }[] = [];
     const failed: string[] = [];
     for (const t of targets) {
@@ -57,7 +58,7 @@ export const createHandler = (deps: Deps) => async (req: Request): Promise<Respo
   }
 
   if (b?.action === 'reset_pin' && typeof b.nis === 'string' && b.nis.trim() !== '') {
-    const [t] = await deps.listTargets([b.nis]);
+    const [t] = await deps.listTargets(auth, [b.nis]);
     if (!t?.user_id) return json(404, { error: 'Wali ini belum punya akun.' });
     const p = pin();
     await deps.setPassword(t.user_id, p);

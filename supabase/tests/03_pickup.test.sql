@@ -12,7 +12,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
 insert into public.staff (id, full_name, role, is_active) values
   ('00000000-0000-0000-0000-0000000000a1', 'Petugas Satu', 'petugas', true),
   ('00000000-0000-0000-0000-0000000000a2', 'Petugas Dua', 'petugas', true),
-  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'admin', true),
+  ('00000000-0000-0000-0000-0000000000a3', 'Admin', 'superadmin', true),
   ('00000000-0000-0000-0000-0000000000a4', 'Petugas Off', 'petugas', false);
 insert into public.students (nis, full_name, nickname, class_name, is_active) values
   ('001', 'Aksa Pratama', 'Aksa', '3-A', true),

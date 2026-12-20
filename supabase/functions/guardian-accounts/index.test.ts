@@ -13,7 +13,7 @@ const t = (nis: string, user_id: string | null = null): Target =>
 
 const deps = (role: string | null, targets: Target[], calls: string[] = []): Deps => ({
   getCallerRole: async () => role,
-  listTargets: async (nis) => (nis ? targets.filter((x) => nis.includes(x.nis)) : targets),
+  listTargets: async (_auth, nis) => (nis ? targets.filter((x) => nis.includes(x.nis)) : targets),
   createAuthUser: async (email, pw) => { calls.push(`create ${email} ${pw}`); return { id: `u-${email}` }; },
   linkGuardian: async (gid, uid) => { calls.push(`link ${gid} ${uid}`); },
   deleteAuthUser: async (id) => { calls.push(`delete ${id}`); },
@@ -69,4 +69,17 @@ Deno.test('PINs are 6 digits and NIS maps to a lowercase synthetic email', () =>
 Deno.test('preflight OPTIONS answers 204 and needs no auth', async () => {
   const res = await createHandler(deps(null, []))(new Request('http://x/guardian-accounts', { method: 'OPTIONS' }));
   assert.equal(res.status, 204);
+});
+
+Deno.test('a superadmin may create accounts too', async () => {
+  const res = await createHandler(deps('superadmin', [t('001')]))(req({ action: 'create' }));
+  assert.equal(res.status, 200);
+});
+
+Deno.test('targets are read with the caller JWT, so a level admin only reaches their level', async () => {
+  let seen = '';
+  const d = deps('admin', [t('001')]);
+  d.listTargets = async (auth) => { seen = auth; return []; };
+  await createHandler(d)(req({ action: 'create' }, 'Bearer level-admin'));
+  assert.equal(seen, 'Bearer level-admin');
 });
